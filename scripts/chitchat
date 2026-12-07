@@ -176,11 +176,11 @@ def main() -> None:
     elif cmd == "name":
         choose_name(" ".join(sys.argv[2:]).strip() or None)
     elif cmd == "stop":
-        stop(os.environ.get("CLAUDE_CODE_SESSION_ID") or None)
+        stop(session_env())
     elif cmd == "hook":
         hook(json.load(sys.stdin))
     elif cmd == "pretool":
-        pretool(os.environ.get("CLAUDE_CODE_SESSION_ID"), json.load(sys.stdin))
+        pretool(session_env(), json.load(sys.stdin))
     elif cmd == "prompt":
         event = json.load(sys.stdin)
         session = event.get("session_id")
@@ -216,10 +216,15 @@ def main() -> None:
         sys.exit(__doc__)
 
 
+def session_env() -> str | None:
+    """The session a command runs in: Claude Code's, or else pi's, whose bash tool sets PI_SESSION_ID."""
+    return os.environ.get("CLAUDE_CODE_SESSION_ID") or os.environ.get("PI_SESSION_ID") or None
+
+
 def current_session() -> str:
-    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    session = session_env()
     if not session:
-        sys.exit("chitchat: run inside a Claude Code session, as `/chitchat on`")
+        sys.exit("chitchat: run inside a Claude Code or pi session, as `/chitchat on`")
     return session
 
 
@@ -254,7 +259,7 @@ def voice(session: str) -> str:
 
 
 def choose_voice(name: str | None) -> None:
-    session = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    session = session_env()
     if name is None:
         current = voice(session) if session else DEFAULT_VOICE
         for v in sorted(f.stem for f in VOICES.glob("*.wav")):
@@ -582,7 +587,7 @@ def server_status(reply: dict | None) -> str:
     else:
         lines.append(f"Exits in {duration(reply['idle_exit'])} unless more speech arrives.")
     lines.append(f"Voices ready: {', '.join(reply['voices']) or 'none yet'}")
-    here = os.environ.get("CLAUDE_CODE_SESSION_ID")
+    here = session_env()
     for session, held in reply["sessions"].items():
         label = f"{held['name']} ({session})" if held["name"] else session
         if session == here:

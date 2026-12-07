@@ -24,7 +24,7 @@ When an announcement or text written before a tool call plays while its session 
 
 - macOS on Apple Silicon (mlx-audio, and `afplay` for playback)
 - [uv](https://docs.astral.sh/uv/), which installs the script's Python dependencies on first run
-- Claude Code with plugin hooks modules; the first spoken reply downloads the model
+- Claude Code with plugin hooks modules, or pi; the first spoken reply downloads the model
 
 ## Install
 
@@ -39,6 +39,21 @@ git clone https://github.com/remote-remote/chitchat ~/code/chitchat
 claude plugin marketplace add ~/code/chitchat
 claude plugin install chitchat@chitchat
 ```
+
+### pi
+
+The repository is also a pi package, whose extension `pi/chitchat.ts` does on pi what the hooks do on Claude Code:
+
+```
+pi install git:github.com/remote-remote/chitchat
+```
+
+To edit it in place, install the clone by its path instead, as `pi install ~/code/chitchat`; `/reload` picks up changes. Everything below works the same on pi, with these differences:
+
+- The voice-mode instructions are added to the system prompt for each run, rather than to the prompt.
+- A run cut off with Escape, or one that fails, is not spoken, as Claude Code runs no Stop hook for it.
+- `/reload` keeps the session's speech settings; quitting pi or switching to another session forgets them.
+- An agent in tagged mode runs the script from the package's folder, which for a git install is `~/.pi/agent/git/github.com/remote-remote/chitchat/scripts/chitchat`.
 
 ## Voices
 
@@ -59,7 +74,7 @@ Type `/chitchat` to turn speech on or off for this session, or `/chitchat` follo
 | `/chitchat stop` | Stop this session's speech |
 | `/chitchat server` | Show the speech server's state, without starting one |
 
-The script also runs directly, as `scripts/chitchat COMMAND`, where no command means `status`. It finds its session from `CLAUDE_CODE_SESSION_ID`, which commands run by Claude in a session carry, so outside a session only `voice` (to list), `stop` (which stops every session), and `server` work.
+The script also runs directly, as `scripts/chitchat COMMAND`, where no command means `status`. It finds its session from `CLAUDE_CODE_SESSION_ID`, which commands run by Claude in a session carry, or else from `PI_SESSION_ID`, which pi's bash tool sets, so outside a session only `voice` (to list), `stop` (which stops every session), and `server` work.
 
 Claude cannot type a slash command, so an agent that should speak, such as one you supervise in tagged mode, runs the script itself with its Bash tool. The script is in the plugin folder: the clone, for a folder marketplace, or else the `installPath` that `~/.claude/plugins/installed_plugins.json` lists for `chitchat@chitchat`:
 
@@ -105,6 +120,8 @@ Its log is `${XDG_STATE_HOME:-~/.local/state}/chitchat/logs/server`.
 - `hooks/hooks.json`: Stop, UserPromptSubmit, and SessionEnd hooks that call the script; each returns at once while no session has speech on
 - `hooks/register.ts`: a hooks module that strips `<speak>` and `<announce>` tags from drawn replies, leaving the stored transcript, which the script reads, unchanged. It also reads each response as it streams and hands the text written before a tool call to the script as the call starts, since that text reaches the transcript only after the call has run. It registers `/chitchat` and answers it by running the script
 - `hooks/command.ts`: how `/chitchat`'s arguments become the script's, and how its result is shown, tested by `claude plugin test`
+- `package.json` and `pi/chitchat.ts`: the pi package and its extension, which runs the script from pi's events with the hook JSON Claude Code would give it, and reuses `hooks/strip.ts` and `hooks/command.ts`
+- `pi/pretool.ts`: picks the text written before a tool call out of pi's stream, tested with `npm test` (named `.spec.ts`, since `claude plugin test` runs every `.test.ts` as a Claude Code test)
 
 ## License
 

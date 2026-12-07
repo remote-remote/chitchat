@@ -871,5 +871,16 @@ class ServerTest(Base):
         self.assertTrue(chitchat.DUCKED.exists())
 
 
+class SessionTest(unittest.TestCase):
+    def test_session_comes_from_claude_code_or_pi(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CODE_SESSION_ID", "PI_SESSION_ID")}
+        with mock.patch.dict(os.environ, env, clear=True):
+            self.assertIsNone(chitchat.session_env())
+            os.environ["PI_SESSION_ID"] = OTHER
+            self.assertEqual(chitchat.session_env(), OTHER)
+            os.environ["CLAUDE_CODE_SESSION_ID"] = SESSION
+            self.assertEqual(chitchat.session_env(), SESSION)
+
+
 if __name__ == "__main__":
     unittest.main()
