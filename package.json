@@ -1,0 +1,14 @@
+{
+  "name": "chitchat",
+  "private": true,
+  "description": "Agent replies, spoken aloud in a voice cloned locally, for Claude Code and pi",
+  "keywords": ["pi-package"],
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'pi/*.spec.ts'"
+  },
+  "pi": {
+    "extensions": ["./pi/chitchat.ts"]
+  }
+}
